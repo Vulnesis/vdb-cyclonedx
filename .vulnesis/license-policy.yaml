@@ -1,0 +1,30 @@
+# Licence policy for vdb-cyclonedx, an Apache-2.0 Go library that other
+# Vulnesis tools link. What matters is what a consumer links: strong copyleft
+# (including AGPL and SSPL, whose obligations trigger on network use) is high,
+# weak copyleft is low, and development/test dependencies are out of scope
+# because they are never shipped.
+#
+# The CI tools that the workflows run (the Vulnesis/cli actions, golangci-lint,
+# govulncheck) are scoped as production by the scanner today. They are not
+# linked into or distributed with this library, so those findings are accepted
+# per package in .vulnesis/memory.yaml with the reason recorded there.
+apiVersion: vulnetix.com/v1
+kind: LicensePolicy
+categories:
+    strong-copyleft:
+        - AGPL-3.0-only
+        - AGPL-3.0-or-later
+        - SSPL-1.0
+severity:
+    permissive: none
+    proprietary: high
+    public-domain: none
+    strong-copyleft: high
+    unknown: medium
+    weak-copyleft: low
+unknown: warn
+scopes:
+    dev: ignore
+    development: ignore
+    optional: ignore
+    test: ignore

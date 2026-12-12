@@ -247,7 +247,7 @@ func TestRealCapturedDocuments(t *testing.T) {
 		if strings.HasSuffix(path, ".meta.json") {
 			continue
 		}
-		raw, err := os.ReadFile(path)
+		raw, err := os.ReadFile(path) // nosec GOSEC-G304 -- test reads fixtures from a fixed glob or testdata path
 		if err != nil {
 			continue
 		}

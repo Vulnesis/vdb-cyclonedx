@@ -1,0 +1,146 @@
+version: "1"
+suppressions:
+    - uuid: 2167cd67-0b69-433e-b7ef-2f7ed3ea759c
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/secrets@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114575
+      is_active: true
+      origin: cli
+    - uuid: 31dc262f-1661-49b7-9e3d-86691cbec7c7
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/sast/go@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114576
+      is_active: true
+      origin: cli
+    - uuid: e3c0a0c8-97af-4a70-b891-a0e6df3a0384
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/sast@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114576
+      is_active: true
+      origin: cli
+    - uuid: 2e5f6b6f-1f71-4b15-b916-ee4324b3ad64
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/sca/go@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114576
+      is_active: true
+      origin: cli
+    - uuid: 048aeea8-52ba-4a2c-9c0d-7d244a4293d2
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/sca@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114576
+      is_active: true
+      origin: cli
+    - uuid: 48c48009-4dbd-4908-83a2-ca1cdafe3fc1
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/license@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114577
+      is_active: true
+      origin: cli
+    - uuid: 8a2eb6b8-bf8f-45bc-b4b6-e5069e28496f
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/cbom@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114577
+      is_active: true
+      origin: cli
+    - uuid: 1b04d9ad-8bd7-4bc3-9bb0-4b9311245c7b
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/aibom@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114578
+      is_active: true
+      origin: cli
+    - uuid: 0d85939e-feb2-40d8-9e4f-8cca9383f879
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/analyze@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114578
+      is_active: true
+      origin: cli
+    - uuid: 276e961e-f145-4da9-80f0-70cf4fc4de55
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/sbom@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114578
+      is_active: true
+      origin: cli
+    - uuid: 4a6c3982-92d3-4ac1-84c6-4fc80d65d96c
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/gha-settings@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114578
+      is_active: true
+      origin: cli
+    - uuid: 26214ce1-a47c-4514-a49f-a45e922df7cf
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/gha-org@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114579
+      is_active: true
+      origin: cli
+    - uuid: 02037585-f481-4a0c-93ed-2bb6074b7968
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/gha-audit@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114579
+      is_active: true
+      origin: cli
+    - uuid: 5009f531-4a3e-4aaf-846e-79b937b63a0d
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/gha-upload@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114579
+      is_active: true
+      origin: cli
+    - uuid: b5cb877d-3e02-4697-8bd0-648272497cdd
+      rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/tea-release@v0.2.5
+      category: license
+      type: risk_accepted
+      reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with this library
+      created_at: 1797114580
+      is_active: true
+      origin: cli
+    - uuid: ef2c8142-8295-4aeb-aca3-44f0d563caa7
+      rule_id: LICENSE:copyleft-in-production:golang:github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+      category: license
+      type: risk_accepted
+      reason: golangci-lint is a CI lint tool installed in the scanner workflow; GPL-3.0 does not reach this library, which never links it
+      created_at: 1797114581
+      is_active: true
+      origin: cli
+    - uuid: f332e28d-bfe9-407c-9c6b-2a2d97d339c4
+      rule_id: LICENSE:deprecated-license:golang:github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+      category: license
+      type: risk_accepted
+      reason: GPL-3.0 is the SPDX deprecated spelling of GPL-3.0-only for a CI-only lint tool; not shipped
+      created_at: 1797114582
+      is_active: true
+      origin: cli
+    - uuid: 00b11ca0-d234-4485-955d-848ae36985c4
+      rule_id: LICENSE:unknown-license:golang:golang.org/x/vuln/cmd/govulncheck@latest
+      category: license
+      type: risk_accepted
+      reason: 'Resolved: golang.org/x/vuln is BSD-3-Clause (Go Authors LICENSE); govulncheck is a CI-only tool'
+      created_at: 1797114582
+      is_active: true
+      origin: cli

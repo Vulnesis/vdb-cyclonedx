@@ -2,7 +2,7 @@ package cyclonedx
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand" // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	"slices"
 	"testing"
 )
@@ -13,7 +13,7 @@ import (
 // property twice with different values; these invariants are what an append
 // breaks.
 func TestPropertySetProperty(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	// A small name pool forces collisions, so most sequences overwrite.
 	names := []string{"vulnetix:a", "vulnetix:b", "vulnetix:c", "x", "", "vulnetix:bom/derived-from"}
 	pickName := func() string { return names[rng.Intn(len(names))] }

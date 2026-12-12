@@ -1,7 +1,7 @@
 package cyclonedx
 
 import (
-	"math/rand"
+	"math/rand" // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	"reflect"
 	"slices"
 	"sort"
@@ -14,7 +14,7 @@ import (
 // all, and whether every hash, license, contact, reference and property
 // survives the merge.
 func TestPropertyMergeHelpers(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	// Small pools force key collisions between dst, src and within src.
 	pick := func(pool ...string) string { return pool[rng.Intn(len(pool))] }
 
@@ -218,10 +218,12 @@ func checkAppendMerge[T any](t *testing.T, rng *rand.Rand, merge func(dst, src [
 			t.Fatalf("not idempotent: %v then %v", out, again)
 		}
 	}
-	// Nil and empty inputs never panic.
-	_ = merge(nil, nil)
-	_ = merge(nil, []T{})
-	_ = merge([]T{}, nil)
+	// Nil and empty inputs never panic and merge to nothing.
+	for _, in := range [][2][]T{{nil, nil}, {nil, []T{}}, {[]T{}, nil}} {
+		if got := merge(in[0], in[1]); len(got) != 0 {
+			t.Fatalf("merge(%v, %v) = %v, want empty", in[0], in[1], got)
+		}
+	}
 }
 
 func genSlice[T any](rng *rand.Rand, gen func() T) []T {

@@ -1,7 +1,7 @@
 package cyclonedx
 
 import (
-	"math/rand"
+	"math/rand" // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	"net/url"
 	"strings"
 	"testing"
@@ -20,7 +20,7 @@ func TestPropertyParsePurl(t *testing.T) {
 	const rawRounds = 500
 	const roundTripRounds = 500
 
-	rng := rand.New(rand.NewSource(seed))
+	rng := rand.New(rand.NewSource(seed)) // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 
 	rawAlphabet := []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@/#? .-_+:~")
 	controlRunes := []rune{0x00, 0x01, 0x09, 0x0a, 0x1f, 0x7f}

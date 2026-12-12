@@ -162,7 +162,7 @@ func BuildCDXVEXDocument(findings []VEXFinding, opts VEXOptions) any {
 	}
 
 	doc := &Document{BOMFormat: "CycloneDX", SpecVersion: spec, Metadata: &Metadata{}}
-	_, _ = ApplyAuthorship(doc, authorship)
+	_, _ = ApplyAuthorship(doc, authorship) // nosec GOSEC-G104 -- authorshipFrom guarantees a valid authorship so this cannot fail; downgrades surface via schema validation
 	if opts.Project != nil {
 		projComp, _ := buildProjectComponent(opts.Project)
 		doc.Metadata.Component = projComp

@@ -102,7 +102,7 @@ func fulcioStubAnswering(t *testing.T, subject, member string) *httptest.Server 
 
 		var body struct {
 			Credentials struct {
-				OIDCIdentityToken string `json:"oidcIdentityToken"`
+				OIDCIdentityToken string `json:"oidcIdentityToken"` // nosec GOSEC-G117 -- mirrors the Fulcio request body the stub must decode
 			} `json:"credentials"`
 			PublicKeyRequest struct {
 				PublicKey struct {
@@ -177,11 +177,13 @@ func fulcioStubAnswering(t *testing.T, subject, member string) *httptest.Server 
 		caPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caCert.Raw}))
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		if err := json.NewEncoder(w).Encode(map[string]any{
 			member: map[string]any{
 				"chain": map[string]any{"certificates": []string{leafPEM, caPEM}},
 			},
-		})
+		}); err != nil {
+			t.Errorf("fulcio stub: encode response: %v", err)
+		}
 	}))
 }
 
@@ -216,9 +218,11 @@ func rekorStub(t *testing.T, status int) *httptest.Server {
 			return
 		}
 		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		if err := json.NewEncoder(w).Encode(map[string]any{
 			"24296fb24b8ad77a": map[string]any{"logIndex": 12345},
-		})
+		}); err != nil {
+			t.Errorf("rekor stub: encode response: %v", err)
+		}
 	}))
 }
 
@@ -239,7 +243,7 @@ func TestFulcioSignerCertifiesTheSPIFFEIdentity(t *testing.T) {
 	}
 
 	document := testDocument(t)
-	signed, err := SignBytes(context.Background(), document, signer, SignOptions{})
+	signed, err := SignBytes(t.Context(), document, signer, SignOptions{})
 	if err != nil {
 		t.Fatalf("SignBytes: %v", err)
 	}
@@ -298,7 +302,7 @@ func TestFulcioSignerReportsAnUnloggedSignature(t *testing.T) {
 
 	// A keyless signature that was never logged stops being verifiable when the
 	// certificate expires, minutes later. The caller has to be told.
-	_, err := signer.Sign(context.Background(), []byte("payload"))
+	_, err := signer.Sign(t.Context(), []byte("payload"))
 	if err == nil || !strings.Contains(err.Error(), "signed but not logged") {
 		t.Fatalf("err = %v, want a signed-but-not-logged report", err)
 	}
@@ -318,7 +322,7 @@ func TestFulcioRejectionMessageReachesTheCaller(t *testing.T) {
 		RekorURL:  "-",
 	}
 
-	_, err := signer.Sign(context.Background(), []byte("payload"))
+	_, err := signer.Sign(t.Context(), []byte("payload"))
 	if err == nil {
 		t.Fatal("a mismatched identity produced a signature")
 	}
@@ -344,7 +348,7 @@ func TestFulcioDetachedSCTChainIsRead(t *testing.T) {
 		RekorURL:  "-",
 	}
 
-	sig, err := signer.Sign(context.Background(), []byte("payload"))
+	sig, err := signer.Sign(t.Context(), []byte("payload"))
 	if err != nil {
 		t.Fatalf("Sign: %v", err)
 	}
@@ -361,7 +365,7 @@ func TestAmbientIdentityPrefersAnExplicitToken(t *testing.T) {
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "http://127.0.0.1:1/token")
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-bearer")
 
-	token, err := AmbientIdentityToken(context.Background(), SigstoreAudience)
+	token, err := AmbientIdentityToken(t.Context(), SigstoreAudience)
 	if err != nil {
 		t.Fatalf("AmbientIdentityToken: %v", err)
 	}
@@ -378,7 +382,7 @@ func TestAmbientIdentityAbsentIsNotAnError(t *testing.T) {
 	// A developer laptop has no ambient identity, and that must be
 	// distinguishable from a broken one so the caller can publish unsigned
 	// instead of failing the scan.
-	if _, err := AmbientIdentityToken(context.Background(), SigstoreAudience); err != ErrNoAmbientIdentity {
+	if _, err := AmbientIdentityToken(t.Context(), SigstoreAudience); err != ErrNoAmbientIdentity {
 		t.Fatalf("err = %v, want ErrNoAmbientIdentity", err)
 	}
 }
@@ -388,7 +392,9 @@ func TestGitHubActionsTokenIsRequestedWithTheAudience(t *testing.T) {
 	runtime := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAudience = r.URL.Query().Get("audience")
 		gotAuth = r.Header.Get("Authorization")
-		_ = json.NewEncoder(w).Encode(map[string]string{"value": unsignedJWT(t, "repo:acme/app:ref:refs/heads/main")})
+		if err := json.NewEncoder(w).Encode(map[string]string{"value": unsignedJWT(t, "repo:acme/app:ref:refs/heads/main")}); err != nil {
+			t.Errorf("token stub: encode response: %v", err)
+		}
 	}))
 	defer runtime.Close()
 
@@ -396,7 +402,7 @@ func TestGitHubActionsTokenIsRequestedWithTheAudience(t *testing.T) {
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", runtime.URL+"/token")
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-bearer")
 
-	token, err := AmbientIdentityToken(context.Background(), SigstoreAudience)
+	token, err := AmbientIdentityToken(t.Context(), SigstoreAudience)
 	if err != nil {
 		t.Fatalf("AmbientIdentityToken: %v", err)
 	}

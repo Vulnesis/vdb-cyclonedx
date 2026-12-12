@@ -2,7 +2,7 @@ package cyclonedx
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand" // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	"slices"
 	"sort"
 	"strings"
@@ -33,7 +33,7 @@ func randomPhases(rng *rand.Rand, withCustom bool) []LifecyclePhase {
 // identically whatever order or multiplicity it arrives in, and that
 // ParseLifecyclePhases inverts joinPhases.
 func TestPropertyLifecycles(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	rank := map[string]int{}
 	for i, p := range LifecyclePhases() {
 		rank[string(p)] = i
@@ -160,7 +160,7 @@ func TestPropertyLifecycles(t *testing.T) {
 // a parseable urn:uuid, is stable for any non-empty input, and passes a valid
 // UUID through with only the prefix and case changed.
 func TestPropertyNormalizeSerialNumber(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) // nosec GOSEC-G404 -- seeded PRNG so property tests are reproducible; not security relevant
 	alphabet := []rune("0123456789abcdefABCDEF-:/{}urnid.? \t\x00\x7fé")
 
 	newUUID := func() uuid.UUID {
