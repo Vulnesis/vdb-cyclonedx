@@ -180,7 +180,7 @@ func SummarizeCategories(cats []CategoryMapping) Summary {
 
 // ── classification ───────────────────────────────────────────────────────────
 
-type inventory struct {
+type inventory struct { // nosec VNX-1043 -- a partition of one component list into per-category buckets, not an aggregate of distinct objects
 	all          []Component
 	models       []Component
 	services     []Component

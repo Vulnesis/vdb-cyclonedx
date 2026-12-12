@@ -120,7 +120,7 @@ func (w *WorkloadIdentity) Token(ctx context.Context, audience string) (string, 
 	}
 
 	var body struct {
-		AccessToken string `json:"access_token"`
+		AccessToken string `json:"access_token"` // nosec GOSEC-G117 -- RFC 6749 token response member, decoded from the IdP and never re-serialised
 		ExpiresIn   int64  `json:"expires_in"`
 	}
 	if err := json.Unmarshal(data, &body); err != nil {

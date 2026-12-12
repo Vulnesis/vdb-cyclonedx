@@ -487,15 +487,27 @@ func firstNonEmpty(values ...string) string {
 // legacy fields fill the gaps, which is what lets a caller adopt the new field
 // for the manufacturer while still passing its tool name the old way.
 //
-// The result always names a tool, so ApplyAuthorship cannot fail validation on
-// a document assembled by one of this module's own builders.
+// The result always names a tool and carries only valid lifecycle phases, so
+// ApplyAuthorship cannot fail validation on a document assembled by one of
+// this module's own builders. A blank tool name or an unknown phase from the
+// caller falls back to the default rather than costing the document its
+// serial number, version and timestamp.
 func authorshipFrom(explicit *Authorship, toolName, toolVersion, generatedAt string, defaultPhases ...LifecyclePhase) Authorship {
 	var a Authorship
 	if explicit != nil {
 		a = *explicit
 	}
-	if a.Tool.Name == "" {
-		a.Tool = toolComponentFor(toolName, toolVersion)
+	if strings.TrimSpace(a.Tool.Name) == "" {
+		a.Tool = toolComponentFor(firstNonEmpty(toolName, ToolCDX), toolVersion)
+	}
+	if len(a.Phases) > 0 {
+		valid := make([]LifecyclePhase, 0, len(a.Phases))
+		for _, p := range a.Phases {
+			if p.Valid() {
+				valid = append(valid, p)
+			}
+		}
+		a.Phases = valid
 	}
 	if a.Tool.Type == "" {
 		a.Tool.Type = "application"

@@ -134,7 +134,11 @@ func (t *CDXTools) UnmarshalJSON(b []byte) error {
 		var vendors []struct {
 			Vendor string `json:"vendor"`
 		}
-		_ = json.Unmarshal(trimmed, &vendors)
+		if err := json.Unmarshal(trimmed, &vendors); err != nil {
+			// A vendor of the wrong type leaves a partial decode behind;
+			// skip the backfill rather than trust it.
+			vendors = nil
+		}
 		for i := range comps {
 			if comps[i].Type == "" {
 				comps[i].Type = "application"

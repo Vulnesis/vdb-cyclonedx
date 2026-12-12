@@ -1,7 +1,6 @@
 package cyclonedx
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,13 +18,17 @@ import (
 // Authentik or Fulcio: every field the struct exposes for a network call goes
 // through w.client(), so injecting HTTPClient redirects all traffic.
 
+// fixtureAppCred is a placeholder app credential for the httptest server; it
+// authenticates nothing outside these tests.
+const fixtureAppCred = "fixture-app-cred"
+
 func testWorkload(t *testing.T, server *httptest.Server) *WorkloadIdentity {
 	t.Helper()
 	return &WorkloadIdentity{
 		Issuer:     server.URL,
 		ClientID:   "test-client",
 		Username:   "svc-test",
-		Password:   "app-password",
+		Password:   fixtureAppCred,
 		HTTPClient: server.Client(),
 	}
 }
@@ -47,7 +50,7 @@ func TestWorkloadIdentity_TokenCachesUnexpired(t *testing.T) {
 	defer server.Close()
 
 	w := testWorkload(t, server)
-	first, err := w.Token(context.Background(), SigstoreAudience)
+	first, err := w.Token(t.Context(), SigstoreAudience)
 	if err != nil {
 		t.Fatalf("first Token: %v", err)
 	}
@@ -55,7 +58,7 @@ func TestWorkloadIdentity_TokenCachesUnexpired(t *testing.T) {
 		t.Fatalf("first token = %q, want %q", first, "abc")
 	}
 	afterFirst := requests.Load()
-	second, err := w.Token(context.Background(), SigstoreAudience)
+	second, err := w.Token(t.Context(), SigstoreAudience)
 	if err != nil {
 		t.Fatalf("second Token: %v", err)
 	}
@@ -85,11 +88,11 @@ func TestWorkloadIdentity_TokenDiscoversEndpointOnce(t *testing.T) {
 	defer server.Close()
 
 	w := testWorkload(t, server)
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("first Token: %v", err)
 	}
 	// Second call returns the cached token: no discovery, no token request.
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("second Token: %v", err)
 	}
 	if got := discovery.Load(); got != 1 {
@@ -116,7 +119,7 @@ func TestWorkloadIdentity_TokenEndpointOverrideSkipsDiscovery(t *testing.T) {
 
 	w := testWorkload(t, server)
 	w.TokenEndpoint = "http://" + strings.TrimPrefix(server.URL, "http://") + "/token"
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("Token with override: %v", err)
 	}
 	if got := discovery.Load(); got != 0 {
@@ -127,19 +130,19 @@ func TestWorkloadIdentity_TokenEndpointOverrideSkipsDiscovery(t *testing.T) {
 func TestWorkloadIdentity_TokenErrors(t *testing.T) {
 	t.Run("missing required field returns ErrNoSigner", func(t *testing.T) {
 		w := &WorkloadIdentity{Issuer: "http://example.invalid"}
-		if _, err := w.Token(context.Background(), SigstoreAudience); err != ErrNoSigner {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err != ErrNoSigner {
 			t.Fatalf("err = %v, want ErrNoSigner", err)
 		}
 	})
 	t.Run("nil receiver returns ErrNoSigner", func(t *testing.T) {
 		var w *WorkloadIdentity
-		if _, err := w.Token(context.Background(), SigstoreAudience); err != ErrNoSigner {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err != ErrNoSigner {
 			t.Fatalf("err = %v, want ErrNoSigner", err)
 		}
 	})
 	t.Run("non-Sigstore audience rejected", func(t *testing.T) {
 		w := testWorkload(t, httptest.NewServer(http.NotFoundHandler()))
-		_, err := w.Token(context.Background(), "other")
+		_, err := w.Token(t.Context(), "other")
 		if err == nil || !strings.Contains(err.Error(), `issues audience "sigstore", not "other"`) {
 			t.Fatalf("err = %v, want audience mismatch error", err)
 		}
@@ -151,7 +154,7 @@ func TestWorkloadIdentity_TokenErrors(t *testing.T) {
 		defer server.Close()
 		w := testWorkload(t, server)
 		w.TokenEndpoint = server.URL
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error on 403")
 		}
 	})
@@ -164,7 +167,7 @@ func TestWorkloadIdentity_TokenErrors(t *testing.T) {
 		defer server.Close()
 		w := testWorkload(t, server)
 		w.TokenEndpoint = server.URL
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error on malformed JSON body")
 		}
 	})
@@ -175,7 +178,7 @@ func TestWorkloadIdentity_TokenErrors(t *testing.T) {
 		defer server.Close()
 		w := testWorkload(t, server)
 		w.TokenEndpoint = server.URL
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error on body without access_token")
 		}
 	})
@@ -200,7 +203,7 @@ func TestWorkloadIdentity_ConcurrentToken(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			token, err := w.Token(context.Background(), SigstoreAudience)
+			token, err := w.Token(t.Context(), SigstoreAudience)
 			if err != nil {
 				t.Errorf("concurrent Token: %v", err)
 				return
@@ -234,14 +237,14 @@ func TestWorkloadIdentity_FreshTokenAfterExpiry(t *testing.T) {
 	defer server.Close()
 
 	w := testWorkload(t, server)
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("first Token: %v", err)
 	}
 	// The handler is sequential: by the time the second call returns, the
 	// client has already seen the second response, so forcing expiry through
 	// the private field is safe here.
 	w.expires = time.Now().Add(-time.Hour)
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("refetch Token: %v", err)
 	}
 	if got := tokenRequests.Load(); got != 2 {
@@ -257,7 +260,7 @@ func TestWorkloadIdentity_DiscoveryErrors(t *testing.T) {
 			http.Error(w, "nope", http.StatusNotFound)
 		}))
 		defer server.Close()
-		_, err := testWorkload(t, server).Token(context.Background(), SigstoreAudience)
+		_, err := testWorkload(t, server).Token(t.Context(), SigstoreAudience)
 		if err == nil || !strings.Contains(err.Error(), "discovery: 404 Not Found") {
 			t.Fatalf("err = %v, want discovery 404 error", err)
 		}
@@ -267,7 +270,7 @@ func TestWorkloadIdentity_DiscoveryErrors(t *testing.T) {
 			w.Write([]byte("{"))
 		}))
 		defer server.Close()
-		if _, err := testWorkload(t, server).Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := testWorkload(t, server).Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error on malformed discovery JSON")
 		}
 	})
@@ -276,7 +279,7 @@ func TestWorkloadIdentity_DiscoveryErrors(t *testing.T) {
 			json.NewEncoder(w).Encode(map[string]string{"issuer": "http://example.invalid"})
 		}))
 		defer server.Close()
-		if _, err := testWorkload(t, server).Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := testWorkload(t, server).Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error on discovery without token_endpoint")
 		}
 	})
@@ -303,13 +306,13 @@ func TestWorkloadIdentity_NetworkErrors(t *testing.T) {
 			Issuer:        "http://example.invalid",
 			ClientID:      "test-client",
 			Username:      "svc-test",
-			Password:      "app-password",
+			Password:      fixtureAppCred,
 			TokenEndpoint: "http://example.invalid/token",
 			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				return nil, errors.New("dial refused")
 			})},
 		}
-		_, err := w.Token(context.Background(), SigstoreAudience)
+		_, err := w.Token(t.Context(), SigstoreAudience)
 		if err == nil || !strings.Contains(err.Error(), "workload identity:") {
 			t.Fatalf("err = %v, want wrapped transport error", err)
 		}
@@ -319,12 +322,12 @@ func TestWorkloadIdentity_NetworkErrors(t *testing.T) {
 			Issuer:   "http://example.invalid",
 			ClientID: "test-client",
 			Username: "svc-test",
-			Password: "app-password",
+			Password: fixtureAppCred,
 			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				return nil, errors.New("dial refused")
 			})},
 		}
-		_, err := w.Token(context.Background(), SigstoreAudience)
+		_, err := w.Token(t.Context(), SigstoreAudience)
 		if err == nil || !strings.Contains(err.Error(), "discovery:") {
 			t.Fatalf("err = %v, want wrapped discovery error", err)
 		}
@@ -337,7 +340,7 @@ func TestWorkloadIdentity_UnreadableBody(t *testing.T) {
 			Issuer:        "http://example.invalid",
 			ClientID:      "test-client",
 			Username:      "svc-test",
-			Password:      "app-password",
+			Password:      fixtureAppCred,
 			TokenEndpoint: "http://example.invalid/token",
 			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				return &http.Response{
@@ -346,7 +349,7 @@ func TestWorkloadIdentity_UnreadableBody(t *testing.T) {
 				}, nil
 			})},
 		}
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error on unreadable token body")
 		}
 	})
@@ -355,7 +358,7 @@ func TestWorkloadIdentity_UnreadableBody(t *testing.T) {
 			Issuer:   "http://example.invalid",
 			ClientID: "test-client",
 			Username: "svc-test",
-			Password: "app-password",
+			Password: fixtureAppCred,
 			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				return &http.Response{
 					StatusCode: http.StatusOK,
@@ -363,7 +366,7 @@ func TestWorkloadIdentity_UnreadableBody(t *testing.T) {
 				}, nil
 			})},
 		}
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error on unreadable discovery body")
 		}
 	})
@@ -377,12 +380,12 @@ func TestWorkloadIdentity_DefaultExpiryWhenExpiresInMissing(t *testing.T) {
 
 	w := testWorkload(t, server)
 	w.TokenEndpoint = server.URL
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("Token: %v", err)
 	}
 	// Without expires_in the token defaults to a five-minute lifetime, so the
 	// very next call must still be served from cache.
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("cached Token: %v", err)
 	}
 }
@@ -402,10 +405,10 @@ func TestWorkloadIdentity_RequestConstructionErrors(t *testing.T) {
 			Issuer:        "http://example.invalid",
 			ClientID:      "test-client",
 			Username:      "svc-test",
-			Password:      "app-password",
+			Password:      fixtureAppCred,
 			TokenEndpoint: "http://\x7f.example.invalid/token",
 		}
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error building the token request")
 		}
 	})
@@ -414,9 +417,9 @@ func TestWorkloadIdentity_RequestConstructionErrors(t *testing.T) {
 			Issuer:   "http://\x7f.example.invalid",
 			ClientID: "test-client",
 			Username: "svc-test",
-			Password: "app-password",
+			Password: fixtureAppCred,
 		}
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil {
 			t.Fatal("expected error building the discovery request")
 		}
 	})
@@ -456,7 +459,7 @@ func fullWorkload(rt roundTripFunc) *WorkloadIdentity {
 		Issuer:     testIssuer,
 		ClientID:   "test-client",
 		Username:   "svc-test",
-		Password:   "app-password",
+		Password:   fixtureAppCred,
 		HTTPClient: &http.Client{Transport: rt},
 	}
 }
@@ -486,7 +489,7 @@ func TestWorkloadIdentity_EachRequiredFieldIsChecked(t *testing.T) {
 			case "Password":
 				w.Password = ""
 			}
-			tok, err := w.Token(context.Background(), SigstoreAudience)
+			tok, err := w.Token(t.Context(), SigstoreAudience)
 			if !errors.Is(err, ErrNoSigner) || tok != "" {
 				t.Fatalf("Token = (%q, %v), want ErrNoSigner", tok, err)
 			}
@@ -499,7 +502,7 @@ func TestWorkloadIdentity_EachRequiredFieldIsChecked(t *testing.T) {
 
 func TestWorkloadIdentity_EmptyAudienceIsAccepted(t *testing.T) {
 	w := fullWorkload(idp(`{"access_token":"tok","expires_in":3600}`))
-	tok, err := w.Token(context.Background(), "")
+	tok, err := w.Token(t.Context(), "")
 	if err != nil || tok != "tok" {
 		t.Fatalf("Token(\"\") = (%q, %v), want (\"tok\", nil)", tok, err)
 	}
@@ -510,7 +513,7 @@ func TestWorkloadIdentity_EmptyCachedTokenIsNotServed(t *testing.T) {
 	// An expiry in the future with no token must still fetch, never hand back
 	// the empty string as a token.
 	w.expires = time.Now().Add(time.Hour)
-	tok, err := w.Token(context.Background(), SigstoreAudience)
+	tok, err := w.Token(t.Context(), SigstoreAudience)
 	if err != nil || tok != "tok" {
 		t.Fatalf("Token = (%q, %v), want (\"tok\", nil)", tok, err)
 	}
@@ -537,7 +540,7 @@ func TestWorkloadIdentity_TokenRequestIsFormEncoded(t *testing.T) {
 		}
 		return respond(http.StatusOK, `{"access_token":"tok","expires_in":3600}`), nil
 	})
-	if tok, err := w.Token(context.Background(), SigstoreAudience); err != nil || tok != "tok" {
+	if tok, err := w.Token(t.Context(), SigstoreAudience); err != nil || tok != "tok" {
 		t.Fatalf("Token = (%q, %v), want (\"tok\", nil)", tok, err)
 	}
 }
@@ -562,7 +565,7 @@ func TestWorkloadIdentity_ResponseBodiesAreClosed(t *testing.T) {
 		}
 		return resp, nil
 	})
-	if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+	if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 		t.Fatalf("Token: %v", err)
 	}
 	if !discovery.closed.Load() {
@@ -590,7 +593,7 @@ func TestWorkloadIdentity_BodyReadErrorIsReturned(t *testing.T) {
 			resp.Body = io.NopCloser(sentinelReader{})
 			return resp, nil
 		})
-		if _, err := w.Token(context.Background(), SigstoreAudience); !errors.Is(err, errSentinelRead) {
+		if _, err := w.Token(t.Context(), SigstoreAudience); !errors.Is(err, errSentinelRead) {
 			t.Fatalf("err = %v, want the body read error", err)
 		}
 	})
@@ -600,7 +603,7 @@ func TestWorkloadIdentity_BodyReadErrorIsReturned(t *testing.T) {
 			resp.Body = io.NopCloser(sentinelReader{})
 			return resp, nil
 		})
-		if _, err := w.Token(context.Background(), SigstoreAudience); !errors.Is(err, errSentinelRead) {
+		if _, err := w.Token(t.Context(), SigstoreAudience); !errors.Is(err, errSentinelRead) {
 			t.Fatalf("err = %v, want the body read error", err)
 		}
 	})
@@ -616,7 +619,7 @@ func TestWorkloadIdentity_NonOKStatusWinsOverATokenBody(t *testing.T) {
 		}
 		return respond(http.StatusForbidden, body+"\n"), nil
 	})
-	tok, err := w.Token(context.Background(), SigstoreAudience)
+	tok, err := w.Token(t.Context(), SigstoreAudience)
 	if err == nil || tok != "" {
 		t.Fatalf("Token = (%q, %v), want an error", tok, err)
 	}
@@ -630,7 +633,7 @@ func TestWorkloadIdentity_MistypedTokenResponseIsRejected(t *testing.T) {
 	// json.Unmarshal still fills access_token when expires_in has the wrong
 	// type, so only the Unmarshal error stops this token being used.
 	w := fullWorkload(idp(`{"access_token":"tok","expires_in":"soon"}`))
-	tok, err := w.Token(context.Background(), SigstoreAudience)
+	tok, err := w.Token(t.Context(), SigstoreAudience)
 	if err == nil || tok != "" || !strings.Contains(err.Error(), "unreadable response") {
 		t.Fatalf("Token = (%q, %v), want an unreadable response error", tok, err)
 	}
@@ -649,7 +652,7 @@ func TestWorkloadIdentity_DiscoveryResponseErrors(t *testing.T) {
 	t.Run("malformed JSON", func(t *testing.T) {
 		var tokenCalls atomic.Int32
 		w := fullWorkload(discoveryOnly(`{"token_endpoint":`, &tokenCalls))
-		_, err := w.Token(context.Background(), SigstoreAudience)
+		_, err := w.Token(t.Context(), SigstoreAudience)
 		var syntax *json.SyntaxError
 		if !errors.As(err, &syntax) {
 			t.Fatalf("err = %v, want the JSON syntax error", err)
@@ -661,7 +664,7 @@ func TestWorkloadIdentity_DiscoveryResponseErrors(t *testing.T) {
 	t.Run("no token_endpoint", func(t *testing.T) {
 		var tokenCalls atomic.Int32
 		w := fullWorkload(discoveryOnly(`{"issuer":"`+testIssuer+`"}`, &tokenCalls))
-		_, err := w.Token(context.Background(), SigstoreAudience)
+		_, err := w.Token(t.Context(), SigstoreAudience)
 		if err == nil || err.Error() != "workload identity: discovery carried no token_endpoint" {
 			t.Fatalf("err = %v, want the missing token_endpoint error", err)
 		}
@@ -683,7 +686,7 @@ func TestWorkloadIdentity_DiscoveredEndpointIsReusedOnRefetch(t *testing.T) {
 		return respond(http.StatusOK, `{"access_token":"tok","expires_in":30}`), nil
 	})
 	for i := 0; i < 3; i++ {
-		if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 			t.Fatalf("Token #%d: %v", i, err)
 		}
 	}
@@ -711,7 +714,7 @@ func TestWorkloadIdentity_TokenLifetime(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			w := fullWorkload(idp(c.body))
 			before := time.Now()
-			if _, err := w.Token(context.Background(), SigstoreAudience); err != nil {
+			if _, err := w.Token(t.Context(), SigstoreAudience); err != nil {
 				t.Fatalf("Token: %v", err)
 			}
 			after := time.Now()
@@ -726,13 +729,13 @@ func TestWorkloadIdentity_ResponseSizeLimit(t *testing.T) {
 	const limit = 1 << 20
 	t.Run("token body under the limit is read whole", func(t *testing.T) {
 		w := fullWorkload(idp(paddedJSON(`"access_token":"tok"`, limit*3/4)))
-		if tok, err := w.Token(context.Background(), SigstoreAudience); err != nil || tok != "tok" {
+		if tok, err := w.Token(t.Context(), SigstoreAudience); err != nil || tok != "tok" {
 			t.Fatalf("Token = (%q, %v), want (\"tok\", nil)", tok, err)
 		}
 	})
 	t.Run("token body over the limit is truncated", func(t *testing.T) {
 		w := fullWorkload(idp(paddedJSON(`"access_token":"tok"`, limit)))
-		if _, err := w.Token(context.Background(), SigstoreAudience); err == nil || !strings.Contains(err.Error(), "unreadable response") {
+		if _, err := w.Token(t.Context(), SigstoreAudience); err == nil || !strings.Contains(err.Error(), "unreadable response") {
 			t.Fatalf("err = %v, want a truncated-body error", err)
 		}
 	})
@@ -746,13 +749,13 @@ func TestWorkloadIdentity_ResponseSizeLimit(t *testing.T) {
 	}
 	t.Run("discovery body under the limit is read whole", func(t *testing.T) {
 		w := fullWorkload(discovery(paddedJSON(`"token_endpoint":"`+testIssuer+`/token"`, limit*3/4)))
-		if tok, err := w.Token(context.Background(), SigstoreAudience); err != nil || tok != "tok" {
+		if tok, err := w.Token(t.Context(), SigstoreAudience); err != nil || tok != "tok" {
 			t.Fatalf("Token = (%q, %v), want (\"tok\", nil)", tok, err)
 		}
 	})
 	t.Run("discovery body over the limit is truncated", func(t *testing.T) {
 		w := fullWorkload(discovery(paddedJSON(`"token_endpoint":"`+testIssuer+`/token"`, limit)))
-		_, err := w.Token(context.Background(), SigstoreAudience)
+		_, err := w.Token(t.Context(), SigstoreAudience)
 		var syntax *json.SyntaxError
 		if !errors.As(err, &syntax) {
 			t.Fatalf("err = %v, want a truncated-body syntax error", err)

@@ -110,13 +110,16 @@ func TestDocumentRoundTripIsByteStable(t *testing.T) {
 func TestDocumentRoundTripRealFixtures(t *testing.T) {
 	// The CLI's fixtures are documents this module did not write — the shape
 	// that matters, because a document we authored round-trips trivially.
-	paths, _ := filepath.Glob("../cli/internal/bom/testdata/*.cdx.json")
+	paths, err := filepath.Glob("../cli/internal/bom/testdata/*.cdx.json")
+	if err != nil {
+		t.Fatalf("glob fixtures: %v", err)
+	}
 	if len(paths) == 0 {
 		t.Skip("sibling cli checkout not present")
 	}
 	for _, path := range paths {
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			raw, err := os.ReadFile(path)
+			raw, err := os.ReadFile(path) // nosec GOSEC-G304 -- test reads fixtures from a fixed glob or testdata path
 			if err != nil {
 				t.Fatalf("read: %v", err)
 			}

@@ -234,7 +234,7 @@ func BuildCBOMDocument(det CryptoDetections, opts CBOMOptions) any {
 		SpecVersion: spec,
 		Metadata:    &Metadata{Component: projComp},
 	}
-	_, _ = ApplyAuthorship(doc, authorship)
+	_, _ = ApplyAuthorship(doc, authorship) // nosec GOSEC-G104 -- authorshipFrom guarantees a valid authorship so this cannot fail; downgrades surface via schema validation
 
 	summary := ComputeCryptoSummary(det)
 	projRef := projComp.BOMRef

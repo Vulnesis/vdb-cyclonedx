@@ -362,3 +362,20 @@ func TestNormalizeSerialNumberIsStableForNonURNInput(t *testing.T) {
 		t.Errorf("valid urn altered: %s", got)
 	}
 }
+
+func TestAuthorshipFromRepairsAnInvalidExplicitAuthorship(t *testing.T) {
+	explicit := &Authorship{
+		Tool:   Component{Name: "   "},
+		Phases: []LifecyclePhase{"not-a-phase", PhaseBuild},
+	}
+	a := authorshipFrom(explicit, "", "", "", PhaseOperations)
+	if err := a.Validate(); err != nil {
+		t.Fatalf("authorshipFrom produced an invalid authorship: %v", err)
+	}
+	if len(a.Phases) != 1 || a.Phases[0] != PhaseBuild {
+		t.Fatalf("phases = %v, want [%s]", a.Phases, PhaseBuild)
+	}
+	if len(explicit.Phases) != 2 {
+		t.Fatalf("caller's phases were mutated: %v", explicit.Phases)
+	}
+}

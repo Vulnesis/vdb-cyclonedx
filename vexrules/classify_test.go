@@ -178,7 +178,7 @@ func TestGoldenFileMatchesTable(t *testing.T) {
 		}
 		return
 	}
-	got, err := os.ReadFile(filepath.Clean(goldenPath))
+	got, err := os.ReadFile(filepath.Clean(goldenPath)) // nosec GOSEC-G304 -- test reads fixtures from a fixed glob or testdata path
 	if err != nil {
 		t.Fatalf("%v: run VEXRULES_UPDATE=1 go test ./vexrules/", err)
 	}

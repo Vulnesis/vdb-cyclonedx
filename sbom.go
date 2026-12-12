@@ -177,7 +177,7 @@ func BuildSBOMDocument(inv SBOMInventory, opts SBOMOptions) any {
 	// authorshipFrom always names a tool, so the only failure mode Validate has
 	// cannot occur here; the returned downgrades are surfaced by BuildSBOM's
 	// schema validation if the projection was not enough.
-	_, _ = ApplyAuthorship(doc, authorship)
+	_, _ = ApplyAuthorship(doc, authorship) // nosec GOSEC-G104 -- authorshipFrom guarantees a valid authorship so this cannot fail; downgrades surface via schema validation
 	doc.Metadata.Properties = append(doc.Metadata.Properties, envProps...)
 
 	validRefs := map[string]bool{projRef: true}
