@@ -17,13 +17,13 @@ import (
 // that order wrong and every detached signature covers a document nobody
 // receives, which no schema check would catch.
 
-func testSigner(t *testing.T) (*LocalSigner, *ecdsa.PublicKey) {
+func testSigner(t *testing.T) *LocalSigner {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatalf("generate key: %v", err)
 	}
-	return &LocalSigner{Key: key, KeyID: "spiffe://sigstore.vulnetix.com/code-scanner"}, &key.PublicKey
+	return &LocalSigner{Key: key, KeyID: "spiffe://sigstore.vulnetix.com/code-scanner"}
 }
 
 func testDocument(t *testing.T) []byte {
@@ -40,7 +40,8 @@ func testDocument(t *testing.T) []byte {
 }
 
 func TestJSFSignatureVerifiesAgainstDocumentWithoutIt(t *testing.T) {
-	signer, pub := testSigner(t)
+	signer := testSigner(t)
+	pub := &signer.Key.PublicKey
 
 	signed, err := SignBytes(context.Background(), testDocument(t), signer, SignOptions{})
 	if err != nil {
@@ -63,7 +64,7 @@ func TestJSFSignatureVerifiesAgainstDocumentWithoutIt(t *testing.T) {
 }
 
 func TestJSFPayloadExcludesOnlyTheSignatureProperty(t *testing.T) {
-	signer, _ := testSigner(t)
+	signer := testSigner(t)
 	unsigned := testDocument(t)
 
 	before, err := JSFSigningPayload(unsigned)
@@ -89,7 +90,7 @@ func TestJSFPayloadExcludesOnlyTheSignatureProperty(t *testing.T) {
 }
 
 func TestSignedDocumentStillValidates(t *testing.T) {
-	signer, _ := testSigner(t)
+	signer := testSigner(t)
 
 	signed, err := SignBytes(context.Background(), testDocument(t), signer, SignOptions{})
 	if err != nil {
@@ -127,7 +128,7 @@ func TestSignedDocumentStillValidates(t *testing.T) {
 // The ordering gate. The DSSE payload is the finished document, so its digest
 // must equal the digest of the bytes that get published.
 func TestDSSEPayloadIsTheFinishedDocument(t *testing.T) {
-	signer, _ := testSigner(t)
+	signer := testSigner(t)
 
 	signed, err := SignBytes(context.Background(), testDocument(t), signer, SignOptions{})
 	if err != nil {
@@ -165,7 +166,8 @@ func TestDSSEPayloadIsTheFinishedDocument(t *testing.T) {
 // The same gate for cosign, which signs the blob directly rather than wrapping
 // it. Verified by checking the signature against the published bytes.
 func TestCosignSignatureCoversTheFinishedDocument(t *testing.T) {
-	signer, pub := testSigner(t)
+	signer := testSigner(t)
+	pub := &signer.Key.PublicKey
 
 	// Built once and kept: every document carries a fresh serialNumber, so a
 	// second call would not be the same bytes and the comparison below would
@@ -208,7 +210,7 @@ func TestSignBytesWithoutASignerIsNotAFailureToPublish(t *testing.T) {
 }
 
 func TestSelectedFormatsAreTheOnlyOnesProduced(t *testing.T) {
-	signer, _ := testSigner(t)
+	signer := testSigner(t)
 	unsigned := testDocument(t)
 
 	signed, err := SignBytes(context.Background(), unsigned, signer,
@@ -226,7 +228,7 @@ func TestSelectedFormatsAreTheOnlyOnesProduced(t *testing.T) {
 }
 
 func TestSignatureAlgorithmIsRecordedWithItsHash(t *testing.T) {
-	signer, _ := testSigner(t)
+	signer := testSigner(t)
 
 	signed, err := SignBytes(context.Background(), testDocument(t), signer, SignOptions{})
 	if err != nil {

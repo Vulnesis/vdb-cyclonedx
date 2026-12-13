@@ -45,7 +45,7 @@ func TestFreeTextResponseMovesToDetail(t *testing.T) {
 	if _, present := analysis["response"]; present {
 		t.Errorf("free text was emitted as a response member: %v", analysis["response"])
 	}
-	detail, _ := analysis["detail"].(string)
+	detail := typed[string](t, analysis["detail"], "analysis.detail")
 	if !strings.Contains(detail, "matched routine") {
 		t.Errorf("the evidence was dropped instead of moved to detail; detail is %q", detail)
 	}
@@ -76,11 +76,11 @@ func TestMixedResponsesKeepTheValidAndRelocateTheRest(t *testing.T) {
 	}}, VEXOptions{})
 
 	analysis := firstAnalysis(t, doc)
-	resp, _ := analysis["response"].([]any)
+	resp := typed[[]any](t, analysis["response"], "analysis.response")
 	if len(resp) != 1 || resp[0] != "will_not_fix" {
 		t.Errorf("the valid member did not survive alone: %v", resp)
 	}
-	detail, _ := analysis["detail"].(string)
+	detail := typed[string](t, analysis["detail"], "analysis.detail")
 	for _, want := range []string{"confirmed by triage", "declined the backport"} {
 		if !strings.Contains(detail, want) {
 			t.Errorf("detail lost %q; it is %q", want, detail)
@@ -98,13 +98,13 @@ func TestComponentsAndVulnerabilitiesAreUnique(t *testing.T) {
 	}
 	doc := buildOrFail(t, findings, VEXOptions{})
 
-	comps, _ := doc["components"].([]any)
+	comps := typed[[]any](t, doc["components"], "components")
 	if len(comps) != 2 {
 		t.Errorf("emitted %d components for 2 distinct packages", len(comps))
 	}
 	assertUniqueJSON(t, "components", comps)
 
-	vulns, _ := doc["vulnerabilities"].([]any)
+	vulns := typed[[]any](t, doc["vulnerabilities"], "vulnerabilities")
 	if len(vulns) != 2 {
 		t.Errorf("emitted %d vulnerabilities for 2 distinct identifiers", len(vulns))
 	}
@@ -140,12 +140,12 @@ func TestVulnerabilitiesAffectTheirComponents(t *testing.T) {
 		{CVEID: "CVE-2025-3333", Package: "pflag", Ecosystem: "golang", InstalledVer: "1.0.5", Status: "affected"},
 	}, VEXOptions{})
 
-	vulns, _ := doc["vulnerabilities"].([]any)
+	vulns := typed[[]any](t, doc["vulnerabilities"], "vulnerabilities")
 	if len(vulns) != 1 {
 		t.Fatalf("expected the shared identifier to merge into one entry, got %d", len(vulns))
 	}
-	v, _ := vulns[0].(map[string]any)
-	affects, _ := v["affects"].([]any)
+	v := typed[map[string]any](t, vulns[0], "vulnerabilities[0]")
+	affects := typed[[]any](t, v["affects"], "affects")
 	if len(affects) != 2 {
 		t.Fatalf("the merged vulnerability affects %d components, expected 2", len(affects))
 	}
@@ -170,14 +170,11 @@ func TestDocumentCarriesItsOwnProvenance(t *testing.T) {
 		Status: "not_affected", Justification: "code_not_reachable",
 	}}, VEXOptions{ToolName: "vulnetix", ToolVersion: "v3.84.19", AuthorName: "Vulnetix"})
 
-	serial, _ := doc["serialNumber"].(string)
+	serial := typed[string](t, doc["serialNumber"], "serialNumber")
 	if !strings.HasPrefix(serial, "urn:uuid:") {
 		t.Errorf("serialNumber is %q; a consumer cannot deduplicate without one", serial)
 	}
-	meta, _ := doc["metadata"].(map[string]any)
-	if meta == nil {
-		t.Fatal("the document has no metadata, so it does not say when or by what it was made")
-	}
+	meta := typed[map[string]any](t, doc["metadata"], "metadata (when and by what the document was made)")
 	if ts, _ := meta["timestamp"].(string); ts == "" {
 		t.Error("metadata carries no timestamp")
 	}
@@ -269,15 +266,12 @@ func TestRealCapturedDocuments(t *testing.T) {
 
 func firstAnalysis(t *testing.T, doc map[string]any) map[string]any {
 	t.Helper()
-	vulns, _ := doc["vulnerabilities"].([]any)
+	vulns := typed[[]any](t, doc["vulnerabilities"], "vulnerabilities")
 	if len(vulns) == 0 {
 		t.Fatal("the document declares no vulnerabilities")
 	}
-	v, _ := vulns[0].(map[string]any)
-	a, _ := v["analysis"].(map[string]any)
-	if a == nil {
-		t.Fatal("the vulnerability carries no analysis")
-	}
+	v := typed[map[string]any](t, vulns[0], "vulnerabilities[0]")
+	a := typed[map[string]any](t, v["analysis"], "vulnerabilities[0].analysis")
 	return a
 }
 
@@ -297,4 +291,16 @@ func assertUniqueJSON(t *testing.T, field string, items []any) {
 		}
 		seen[string(encoded)] = i
 	}
+}
+
+// typed asserts that a decoded JSON member has the expected Go type and fails
+// the test with the member's name when it is missing or of another type.
+func typed[T any](t *testing.T, value any, what string) T {
+	t.Helper()
+	got, ok := value.(T)
+	if !ok {
+		var want T
+		t.Fatalf("%s is %T, expected %T", what, value, want)
+	}
+	return got
 }

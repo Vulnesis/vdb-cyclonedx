@@ -147,7 +147,11 @@ func TestPropertyLifecycles(t *testing.T) {
 			}
 		}
 
-		for _, custom := range customPhases[:3] {
+		for _, custom := range customPhases {
+			// "Build" differs from a schema phase only by case, which the parser folds.
+			if LifecyclePhase(strings.ToLower(string(custom))).Valid() {
+				continue
+			}
 			raw := string(PhaseBuild) + "," + string(custom)
 			if _, err := ParseLifecyclePhases(raw); err == nil {
 				t.Fatalf("ParseLifecyclePhases(%q) mixed a valid and an unknown phase without error", raw)
