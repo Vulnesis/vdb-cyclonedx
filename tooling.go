@@ -29,7 +29,7 @@ const (
 	ToolBOMValidate = "vulnetix-bom-validate"
 
 	// The group, website and repository of a Vulnetix tool entry. Under the
-	// Vulnesis brand (VULNETIX_BRAND=vulnesis) VulnetixTool links its website
+	// Vulnesis brand (VULNESIS_BRAND=vulnesis) VulnetixTool links its website
 	// to https://www.vulnes.is instead; the constants themselves never change.
 	VulnetixToolGroup = "Vulnetix"
 	VulnetixSiteURL   = "https://www.vulnetix.com"

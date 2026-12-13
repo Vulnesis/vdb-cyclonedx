@@ -8,8 +8,9 @@ import (
 // ── Which brand this process speaks for ──────────────────────────────────────
 //
 // The same library serves two brands: Vulnetix (vulnetix.com, the default) and
-// Vulnesis (vulnes.is). The brand is read from VULNETIX_BRAND (VULNESIS_BRAND is
-// an alias) — "vulnetix" or "vulnesis", in any case; anything else, or nothing,
+// Vulnesis (vulnes.is). The brand is read from VULNESIS_BRAND (the retired
+// VULNETIX_BRAND is read only when VULNESIS_BRAND is unset or empty, until the
+// next release) — "vulnetix" or "vulnesis", in any case; anything else, or nothing,
 // is Vulnetix, so a consumer that never sets it gets exactly the output it
 // always has.
 //
@@ -18,8 +19,8 @@ import (
 // not, because consumers key on them.
 
 const (
-	brandEnvVar      = "VULNETIX_BRAND"
-	brandAliasEnvVar = "VULNESIS_BRAND"
+	brandEnvVar        = "VULNESIS_BRAND"
+	retiredBrandEnvVar = "VULNETIX_BRAND"
 
 	// vulnesisSiteURL is VulnetixSiteURL under the Vulnesis brand.
 	vulnesisSiteURL = "https://www.vulnes.is"
@@ -31,7 +32,7 @@ const (
 func brandIsVulnesis() bool {
 	v := os.Getenv(brandEnvVar)
 	if strings.TrimSpace(v) == "" {
-		v = os.Getenv(brandAliasEnvVar)
+		v = os.Getenv(retiredBrandEnvVar)
 	}
 	return strings.EqualFold(strings.TrimSpace(v), "vulnesis")
 }
