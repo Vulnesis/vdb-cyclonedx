@@ -20,12 +20,13 @@ func TestVulnetixToolWebsiteFollowsBrand(t *testing.T) {
 		{"bogus", "", VulnetixSiteURL},
 		{"vulnesis", "", "https://www.vulnes.is"},
 		{" VulNesis ", "", "https://www.vulnes.is"},
-		{"", "vulnesis", "https://www.vulnes.is"},
+		// The retired VULNETIX_BRAND is ignored.
+		{"", "vulnesis", VulnetixSiteURL},
 		{"vulnetix", "vulnesis", VulnetixSiteURL},
 	}
 	for _, tc := range cases {
 		t.Setenv(brandEnvVar, tc.brand)
-		t.Setenv(retiredBrandEnvVar, tc.retired)
+		t.Setenv("VULNETIX_BRAND", tc.retired)
 		c := VulnetixTool(ToolSCA, "1.0.0")
 		if got := websiteOf(c); got != tc.want {
 			t.Errorf("brand=%q retired=%q: website = %q, want %q", tc.brand, tc.retired, got, tc.want)
