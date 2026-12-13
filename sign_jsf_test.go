@@ -69,7 +69,7 @@ func testCertificateChain(t *testing.T) (leafDER []byte, chainPEM string) {
 
 func TestJSFSignaturePropertyContract(t *testing.T) {
 	t.Run("certificatePath is leaf-first base64 DER and value is a 64-byte r||s pair", func(t *testing.T) {
-		signer, _ := testSigner(t)
+		signer := testSigner(t)
 		leafDER, chain := testCertificateChain(t)
 
 		signed, err := SignBytes(context.Background(), testDocument(t),
