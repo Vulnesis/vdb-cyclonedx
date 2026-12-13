@@ -13,7 +13,7 @@ func websiteOf(c Component) string {
 
 func TestVulnetixToolWebsiteFollowsBrand(t *testing.T) {
 	cases := []struct {
-		brand, alias, want string
+		brand, retired, want string
 	}{
 		{"", "", VulnetixSiteURL},
 		{"vulnetix", "", VulnetixSiteURL},
@@ -25,14 +25,14 @@ func TestVulnetixToolWebsiteFollowsBrand(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Setenv(brandEnvVar, tc.brand)
-		t.Setenv(brandAliasEnvVar, tc.alias)
+		t.Setenv(retiredBrandEnvVar, tc.retired)
 		c := VulnetixTool(ToolSCA, "1.0.0")
 		if got := websiteOf(c); got != tc.want {
-			t.Errorf("brand=%q alias=%q: website = %q, want %q", tc.brand, tc.alias, got, tc.want)
+			t.Errorf("brand=%q retired=%q: website = %q, want %q", tc.brand, tc.retired, got, tc.want)
 		}
 		// Identifiers never follow the brand.
 		if c.Name != ToolSCA || c.Group != VulnetixToolGroup || c.Purl != "pkg:golang/github.com/vulnetix/cli@v1.0.0" {
-			t.Errorf("brand=%q alias=%q: identifiers changed: %+v", tc.brand, tc.alias, c)
+			t.Errorf("brand=%q retired=%q: identifiers changed: %+v", tc.brand, tc.retired, c)
 		}
 	}
 }
