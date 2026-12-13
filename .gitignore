@@ -19,8 +19,7 @@ go.work.sum
 .vscode/
 .DS_Store
 
-# Vulnetix scan output and credentials
-.vulnetix/
+# Vulnesis scan output and credentials
 
 # go-mutesting per-mutant report
 report.json
