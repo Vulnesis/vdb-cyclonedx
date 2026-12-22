@@ -241,10 +241,13 @@ type VulnSource struct {
 // "severity": "high", which asserts a score of zero rather than the absence of
 // one.
 type Rating struct {
-	Score    *float64    `json:"score,omitempty"`
-	Severity string      `json:"severity,omitempty"`
-	Method   string      `json:"method,omitempty"`
-	Source   *VulnSource `json:"source,omitempty"`
+	Score    *float64 `json:"score,omitempty"`
+	Severity string   `json:"severity,omitempty"`
+	Method   string   `json:"method,omitempty"`
+	// Vector is the textual form of the metric values behind the score, such as
+	// "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H".
+	Vector string      `json:"vector,omitempty"`
+	Source *VulnSource `json:"source,omitempty"`
 }
 
 // Affect identifies a component affected by a vulnerability.
