@@ -22,6 +22,8 @@ package vexrules
 import (
 	"strings"
 	"time"
+
+	"github.com/Vulnetix/vdb-cyclonedx/purl"
 )
 
 // Format identifies a VEX serialisation.
@@ -147,35 +149,9 @@ func NormalizeVulnID(raw string) string {
 	return strings.TrimSpace(id)
 }
 
-// PurlBase strips the version, qualifiers and subpath from a purl, and
-// lowercases the type. "pkg:npm/%40scope/a@1.2.3?x=y" becomes
-// "pkg:npm/%40scope/a". The supersede key and the rule prefilter match on it.
-func PurlBase(purl string) string {
-	p := strings.TrimSpace(purl)
-	if !strings.HasPrefix(strings.ToLower(p), "pkg:") {
-		return ""
-	}
-	if i := strings.IndexAny(p, "?#"); i >= 0 {
-		p = p[:i]
-	}
-	// The version separator is the last "@" after the final "/". One that
-	// follows the "/" directly opens an npm scope when an escaped name follows
-	// (pkg:npm/@scope%2Fname) and is not cut: every package written that way
-	// would share the base "pkg:npm/". Without a name it is a bare version.
-	slash := strings.LastIndex(p, "/")
-	if at := strings.LastIndex(p, "@"); slash >= 0 && at > slash && (at > slash+1 || !encodedScope(p[at:])) {
-		p = p[:at]
-	}
-	rest := p[4:]
-	if t, name, ok := strings.Cut(rest, "/"); ok {
-		return "pkg:" + strings.ToLower(t) + "/" + name
-	}
-	return "pkg:" + strings.ToLower(rest)
-}
-
-// encodedScope reports whether s is an npm scope joined to its name by an
-// escaped slash, as in "@scope%2Fname".
-func encodedScope(s string) bool {
-	i := strings.Index(strings.ToLower(s), "%2f")
-	return i > 1 && i+3 < len(s)
-}
+// PurlBase is the key a statement about a package is stored and matched under:
+// the purl without version, qualifiers and subpath, in its one canonical
+// spelling. "pkg:npm/@scope%2Fa@1.2.3?x=y" becomes "pkg:npm/%40scope/a". It is ""
+// for a text that is not a purl. A base stored by an older version can have
+// another spelling, so compare PurlBase of it, not the text.
+func PurlBase(s string) string { return purl.Base(s) }
