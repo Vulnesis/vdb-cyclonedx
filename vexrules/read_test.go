@@ -1,6 +1,7 @@
 package vexrules
 
 import (
+	"fmt"
 	"testing"
 )
 
@@ -109,10 +110,41 @@ func TestPurlBase(t *testing.T) {
 		"pkg:NPM/@scope/a@1.0.0":              "pkg:npm/@scope/a",
 		"pkg:golang/example.com/a@v1.0.0#sub": "pkg:golang/example.com/a",
 		"pkg:maven/org.apache/log4j-core":     "pkg:maven/org.apache/log4j-core",
+		"pkg:npm/@scope%2Fname":               "pkg:npm/@scope%2Fname",
+		"pkg:npm/@scope%2Fname@1.0.0":         "pkg:npm/@scope%2Fname",
+		"pkg:npm/%40scope%2Fname":             "pkg:npm/%40scope%2Fname",
+		"pkg:npm/%40scope%2Fname@1.0.0":       "pkg:npm/%40scope%2Fname",
+		"pkg:npm/@scope/name":                 "pkg:npm/@scope/name",
+		"pkg:npm/%40scope/name":               "pkg:npm/%40scope/name",
 		"not a purl":                          "",
 	} {
 		if got := PurlBase(in); got != want {
 			t.Errorf("PurlBase(%q) = %q, want %q", in, got, want)
+		}
+		// The matcher takes the base of a stored base.
+		if again := PurlBase(want); again != want {
+			t.Errorf("PurlBase(%q) = %q, want it unchanged", want, again)
+		}
+	}
+}
+
+// A statement about one scoped package says nothing about another one, however
+// the scope is written and with or without a version on either side.
+func TestScopedPackagesAreKeptApart(t *testing.T) {
+	forms := []string{"pkg:npm/@%s%%2Fname", "pkg:npm/%%40%s%%2Fname", "pkg:npm/@%s/name", "pkg:npm/%%40%s/name"}
+	for _, form := range forms {
+		for _, ruleVersion := range []string{"", "@1.0.0"} {
+			for _, version := range []string{"", "@1.0.0"} {
+				rule := Rule{VulnerabilityID: "CVE-1", ProductPurlBase: PurlBase(fmt.Sprintf(form, "a") + ruleVersion)}
+				own := Finding{FindingID: "CVE-1", Purl: fmt.Sprintf(form, "a") + version}
+				other := Finding{FindingID: "CVE-1", Purl: fmt.Sprintf(form, "b") + version}
+				if !RuleMatches(rule, own) {
+					t.Errorf("rule %q does not cover %q", rule.ProductPurlBase, own.Purl)
+				}
+				if RuleMatches(rule, other) {
+					t.Errorf("rule %q covers %q", rule.ProductPurlBase, other.Purl)
+				}
+			}
 		}
 	}
 }

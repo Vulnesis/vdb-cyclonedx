@@ -158,10 +158,11 @@ func PurlBase(purl string) string {
 	if i := strings.IndexAny(p, "?#"); i >= 0 {
 		p = p[:i]
 	}
-	// The version separator is the last "@" after the final "/", so a scoped
-	// npm name (%40scope or a literal @scope) is not cut.
+	// The version separator is the last "@" after the final "/". One that
+	// follows the "/" directly opens an npm scope (pkg:npm/@scope%2Fname) and is
+	// not cut: every package written that way would share the base "pkg:npm/".
 	slash := strings.LastIndex(p, "/")
-	if at := strings.LastIndex(p, "@"); at > slash && slash >= 0 {
+	if at := strings.LastIndex(p, "@"); slash >= 0 && at > slash+1 {
 		p = p[:at]
 	}
 	rest := p[4:]
