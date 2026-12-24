@@ -304,3 +304,25 @@ func typed[T any](t *testing.T, value any, what string) T {
 	}
 	return got
 }
+
+// OpenVEX and CycloneDX have different justifications. One that CycloneDX does not know is
+// often all that a not_affected statement says, so it goes to the detail.
+func TestOpenVEXJustificationIsKeptInTheDetail(t *testing.T) {
+	for _, tc := range []struct{ name, status, justification, detail, want string }{
+		{"alone", "not_affected", "component_not_present", "", "Justification: component_not_present."},
+		{"with an impact statement", "not_affected", "component_not_present", "Only in the tests.", "Only in the tests. Justification: component_not_present."},
+		{"impact statement alone", "not_affected", "", "Only in the tests.", "Only in the tests."},
+		{"a CycloneDX one stays in its field", "not_affected", "code_not_reachable", "", ""},
+		{"another status takes none", "affected", "component_not_present", "Seen in use.", "Seen in use."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := buildOrFail(t, []VEXFinding{{
+				CVEID: "CVE-2025-5556", Package: "lodash", Ecosystem: "npm", InstalledVer: "4.17.20",
+				Status: tc.status, Justification: tc.justification, Detail: tc.detail,
+			}}, VEXOptions{})
+			if got, _ := firstAnalysis(t, doc)["detail"].(string); got != tc.want {
+				t.Errorf("detail = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
