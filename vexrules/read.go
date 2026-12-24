@@ -71,12 +71,14 @@ func parseOpenVEX(data []byte) (*Document, error) {
 			Products        []struct {
 				ID          string            `json:"@id"`
 				Identifiers map[string]string `json:"identifiers"`
+				Hashes      json.RawMessage   `json:"hashes"`
 				Versions    []struct {
 					Version string `json:"version"`
 				} `json:"versions"`
 				Subcomponents []struct {
 					ID          string            `json:"@id"`
 					Identifiers map[string]string `json:"identifiers"`
+					Hashes      json.RawMessage   `json:"hashes"`
 				} `json:"subcomponents"`
 			} `json:"products"`
 		} `json:"statements"`
@@ -108,16 +110,22 @@ func parseOpenVEX(data []byte) (*Document, error) {
 		}
 		st.Aliases = aliases(id, rs.Vulnerability.Aliases)
 		for _, rp := range rs.Products {
-			p := Product{ID: rp.ID, Purl: purlFrom(rp.ID, rp.Identifiers)}
+			p := Product{ID: productName(rp.ID, rp.Identifiers, rp.Hashes), Purl: purlFrom(rp.ID, rp.Identifiers)}
 			for _, v := range rp.Versions {
 				if v.Version != "" {
 					p.Versions = append(p.Versions, v.Version)
 				}
 			}
-			for _, sc := range rp.Subcomponents {
-				if purl := purlFrom(sc.ID, sc.Identifiers); purl != "" {
+			for si, sc := range rp.Subcomponents {
+				if purl := purlFrom(sc.ID, sc.Identifiers); purlTarget(purl) != "" {
 					p.Subcomponents = append(p.Subcomponents, purl)
+					continue
 				}
+				name := productName(sc.ID, sc.Identifiers, sc.Hashes)
+				if name == "" {
+					name = fmt.Sprintf("unnamed subcomponent %d of %s", si+1, firstNonEmpty(p.ID, p.Purl, "an unnamed product"))
+				}
+				p.UnmatchedSubcomponents = append(p.UnmatchedSubcomponents, name)
 			}
 			st.Products = append(st.Products, p)
 		}
@@ -126,14 +134,14 @@ func parseOpenVEX(data []byte) (*Document, error) {
 	return doc, nil
 }
 
+// purlFrom reads a product's purl from identifiers.purl, or from an @id that is
+// a purl. A purl that names no package gives way to one that does.
 func purlFrom(id string, identifiers map[string]string) string {
-	if p, ok := identifiers["purl"]; ok && p != "" {
-		return p
-	}
-	if strings.HasPrefix(id, "pkg:") {
+	p := identifiers["purl"]
+	if purlTarget(p) == "" && purlTarget(id) != "" {
 		return id
 	}
-	return ""
+	return p
 }
 
 // ── CycloneDX VEX ───────────────────────────────────────────────────────────
@@ -240,10 +248,8 @@ func parseCycloneDX(data []byte) (*Document, error) {
 		}
 		st.Aliases = aliases(id, refs)
 		for _, a := range v.Affects {
-			p := Product{ID: a.Ref}
-			if purl, ok := purlByRef[a.Ref]; ok {
-				p.Purl = purl
-			} else if strings.HasPrefix(a.Ref, "pkg:") {
+			p := Product{ID: a.Ref, Purl: purlByRef[a.Ref]}
+			if purlTarget(p.Purl) == "" && purlTarget(a.Ref) != "" {
 				p.Purl = a.Ref
 			}
 			for _, ver := range a.Versions {

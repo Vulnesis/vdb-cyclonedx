@@ -126,8 +126,13 @@ func RuleMatches(r Rule, f Finding) bool {
 	if r.VulnerabilityID != "" && !vulnMatches(r.VulnerabilityID, f) {
 		return false
 	}
-	if r.ProductPurlBase != "" && !strings.EqualFold(PurlBase(r.ProductPurlBase), PurlBase(f.Purl)) {
-		return false
+	if r.ProductPurlBase != "" {
+		// A base that names no package is no anchor, but it was meant as one:
+		// the rule covers nothing rather than findings without a purl.
+		base := purlTarget(r.ProductPurlBase)
+		if base == "" || !strings.EqualFold(base, PurlBase(f.Purl)) {
+			return false
+		}
 	}
 	if r.RepositoryFullName != "" && !RepoMatches(r.RepositoryFullName, f.Repository) {
 		return false
@@ -214,39 +219,37 @@ func normPath(p string) string {
 }
 
 // StatementRules turns one classified statement into the rules it creates:
-// one per product, scoped to repo (empty for org-wide). A statement with no
-// product creates one rule anchored on the vulnerability alone.
+// one per product, scoped to repo (empty for org-wide). A statement that names
+// no product creates one rule anchored on the vulnerability alone. A product
+// named without a usable purl creates no rule, so a statement whose products
+// all lack one creates none; UnmatchedProducts lists those products.
 func StatementRules(s Statement, d Disposition, repo string) []Rule {
 	if !d.Rule {
 		return nil
 	}
-	mk := func(purl string) Rule {
+	mk := func(base string) Rule {
 		return Rule{
 			Type:               d.SuppressionType,
 			VulnerabilityID:    s.VulnID,
-			ProductPurlBase:    PurlBase(purl),
+			ProductPurlBase:    base,
 			RepositoryFullName: repo,
 			IsActive:           d.Active,
 		}
 	}
+	if len(s.Products) == 0 {
+		return []Rule{mk("")}
+	}
 	var out []Rule
 	seen := map[string]bool{}
 	for _, p := range s.Products {
-		purls := p.Subcomponents
-		if len(purls) == 0 {
-			purls = []string{p.Purl}
-		}
-		for _, purl := range purls {
-			key := PurlBase(purl)
-			if seen[key] {
+		bases, _ := productTargets(p)
+		for _, base := range bases {
+			if seen[base] {
 				continue
 			}
-			seen[key] = true
-			out = append(out, mk(purl))
+			seen[base] = true
+			out = append(out, mk(base))
 		}
-	}
-	if len(out) == 0 {
-		out = append(out, mk(""))
 	}
 	return out
 }

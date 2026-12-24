@@ -113,6 +113,12 @@ A `vulnetix:suppression/{type,uuid,source}` marker (a CycloneDX property, an Ope
 re-ingesting Vulnesis VEX does not create a second rule. The package also holds the rule
 matcher (`RuleMatches`) and the identity ladder (`NewIdentity`) the services share.
 
+A rule is anchored on the vulnerability and the product's purl without its version, so a statement
+about one version covers every version of that package. A statement that names no product covers
+the vulnerability everywhere. A product named without a usable purl (hashes only, a CPE, a bom-ref
+no component defines, a malformed purl) creates no rule and never widens to the whole product or to
+every product. `UnmatchedProducts` lists those names so the caller can tell the user.
+
 The classifier's cases are in `vexrules/testdata/classify-golden.json`. The website keeps a
 byte copy at `src/shared/vex-disposition-cases.json` for its TypeScript port; change both
 together. Regenerate the golden with `VEXRULES_UPDATE=1 go test ./vexrules/`.
