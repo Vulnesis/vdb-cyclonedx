@@ -131,6 +131,7 @@ func parseOpenVEX(data []byte) (*Document, error) {
 		}
 		doc.Statements = append(doc.Statements, st)
 	}
+	markUnreadOpenVEX(doc, data)
 	return doc, nil
 }
 
@@ -261,6 +262,7 @@ func parseCycloneDX(data []byte) (*Document, error) {
 		}
 		doc.Statements = append(doc.Statements, st)
 	}
+	markUnreadCycloneDX(doc, data)
 	return doc, nil
 }
 

@@ -103,6 +103,10 @@ type Statement struct {
 	ImpactStatement string    `json:"impactStatement,omitempty"`
 	ActionStatement string    `json:"actionStatement,omitempty"`
 	Products        []Product `json:"products,omitempty"`
+	// UnreadProducts are unknown fields that look like they hold the products
+	// of a statement that has none. Such a statement is not about every
+	// product: nothing can match it.
+	UnreadProducts []string `json:"unreadProducts,omitempty"`
 	// Timestamp is when the assertion was made. A newer statement for the same
 	// vulnerability and product supersedes an older one, whatever order they
 	// arrive in.

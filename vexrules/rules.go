@@ -222,7 +222,8 @@ func normPath(p string) string {
 // one per product, scoped to repo (empty for org-wide). A statement that names
 // no product creates one rule anchored on the vulnerability alone. A product
 // named without a usable purl creates no rule, so a statement whose products
-// all lack one creates none; UnmatchedProducts lists those products.
+// all lack one creates none; UnmatchedProducts lists those products. Nor does a
+// statement whose products are in a field nobody defined (UnreadProducts).
 func StatementRules(s Statement, d Disposition, repo string) []Rule {
 	if !d.Rule {
 		return nil
@@ -237,6 +238,9 @@ func StatementRules(s Statement, d Disposition, repo string) []Rule {
 		}
 	}
 	if len(s.Products) == 0 {
+		if len(s.UnreadProducts) > 0 {
+			return nil
+		}
 		return []Rule{mk("")}
 	}
 	var out []Rule
