@@ -58,6 +58,10 @@ type Product struct {
 	Versions []string `json:"versions,omitempty"`
 	// Subcomponents are purls the statement narrows to within the product.
 	Subcomponents []string `json:"subcomponents,omitempty"`
+	// UnmatchedSubcomponents are subcomponents the document names without a
+	// usable purl. The statement is still narrowed to them, so it says nothing
+	// about the rest of the product.
+	UnmatchedSubcomponents []string `json:"unmatchedSubcomponents,omitempty"`
 }
 
 // Remediation is one CSAF remediation.
