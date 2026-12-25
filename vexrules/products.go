@@ -52,9 +52,11 @@ func productTargets(p Product) (bases, unmatched []string) {
 // UnmatchedProducts lists the products and subcomponents s names that have no
 // usable purl. StatementRules makes no rule for them, so no finding can ever
 // match them. It is empty for a statement that names no product at all, which
-// is about the vulnerability as a whole. Each name appears once.
+// is about the vulnerability as a whole. For one whose products are in an
+// unknown field it names that field. Each name appears once.
 func UnmatchedProducts(s Statement) []string {
 	var out []string
+	out = append(out, s.UnreadProducts...)
 	seen := map[string]bool{}
 	for i, p := range s.Products {
 		_, unmatched := productTargets(p)

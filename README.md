@@ -117,7 +117,9 @@ A rule is anchored on the vulnerability and the product's purl without its versi
 about one version covers every version of that package. A statement that names no product covers
 the vulnerability everywhere. A product named without a usable purl (hashes only, a CPE, a bom-ref
 no component defines, a malformed purl) creates no rule and never widens to the whole product or to
-every product. `UnmatchedProducts` lists those names so the caller can tell the user.
+every product. The same holds when a statement has no products but an unknown field looks like it
+holds them (`product`, `prodcuts`), or a product has an unknown field that looks like its
+subcomponents. `UnmatchedProducts` lists those names so the caller can tell the user.
 
 The classifier's cases are in `vexrules/testdata/classify-golden.json`. The website keeps a
 byte copy at `src/shared/vex-disposition-cases.json` for its TypeScript port; change both
