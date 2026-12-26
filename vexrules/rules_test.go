@@ -181,3 +181,32 @@ func TestIdentityPicksStrongestVerified(t *testing.T) {
 		t.Errorf("claimed primary = %+v", claimed.Primary)
 	}
 }
+
+// Both sides may be spelled in any way, and a stored base may be an old one.
+func TestRuleCoversEverySpellingOfItsPackage(t *testing.T) {
+	covers := func(base, purl string) bool {
+		return RuleMatches(Rule{VulnerabilityID: "CVE-1", ProductPurlBase: base}, Finding{FindingID: "CVE-1", Purl: purl})
+	}
+	for _, c := range []struct {
+		base, purl string
+		want       bool
+	}{
+		{"pkg:golang/github.com/a/b", "pkg:golang/github.com%2Fa%2Fb@v1.0.0", true},
+		{"pkg:golang/github.com%2Fa%2Fb", "pkg:golang/github.com/a/b@v1.0.0", true},
+		{"pkg:composer/symfony/console", "pkg:composer/symfony%2Fconsole@6.0.0", true},
+		{"pkg:npm/%40babel/core", "pkg:npm/babel/core@7.0.0", true},
+		{"pkg:npm/%40babel/core", "pkg:npm/@babel%2Fcore", true},
+		{"pkg:golang/github.com/a/b", "pkg:golang/github.com%2Fa%2Fbc@v1.0.0", false},
+		{"pkg:golang/github.com/a/b", "pkg:golang/gitlab.com%2Fa%2Fb@v1.0.0", false},
+		{"pkg:npm/%40babel/core", "pkg:npm/core@7.0.0", false},
+		{"pkg:npm/%40babel/core", "pkg:npm/@other%2Fcore", false},
+		{"pkg:npm/lodash", "pkg:pypi/lodash@1", false},
+		{"pkg:npm/foo", "pkg:npm/foo@npm:bar@1.2", false},
+		// As before, a rule reads names without regard to case.
+		{"pkg:golang/github.com/BurntSushi/toml", "pkg:golang/github.com%2Fburntsushi%2Ftoml@v1", true},
+	} {
+		if got := covers(c.base, c.purl); got != c.want {
+			t.Errorf("rule for %q covers %q = %v, want %v", c.base, c.purl, got, c.want)
+		}
+	}
+}
