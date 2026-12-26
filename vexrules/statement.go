@@ -158,10 +158,12 @@ func PurlBase(purl string) string {
 	if i := strings.IndexAny(p, "?#"); i >= 0 {
 		p = p[:i]
 	}
-	// The version separator is the last "@" after the final "/", so a scoped
-	// npm name (%40scope or a literal @scope) is not cut.
+	// The version separator is the last "@" after the final "/". One that
+	// follows the "/" directly opens an npm scope when an escaped name follows
+	// (pkg:npm/@scope%2Fname) and is not cut: every package written that way
+	// would share the base "pkg:npm/". Without a name it is a bare version.
 	slash := strings.LastIndex(p, "/")
-	if at := strings.LastIndex(p, "@"); at > slash && slash >= 0 {
+	if at := strings.LastIndex(p, "@"); slash >= 0 && at > slash && (at > slash+1 || !encodedScope(p[at:])) {
 		p = p[:at]
 	}
 	rest := p[4:]
@@ -169,4 +171,11 @@ func PurlBase(purl string) string {
 		return "pkg:" + strings.ToLower(t) + "/" + name
 	}
 	return "pkg:" + strings.ToLower(rest)
+}
+
+// encodedScope reports whether s is an npm scope joined to its name by an
+// escaped slash, as in "@scope%2Fname".
+func encodedScope(s string) bool {
+	i := strings.Index(strings.ToLower(s), "%2f")
+	return i > 1 && i+3 < len(s)
 }
