@@ -23,6 +23,7 @@ package cyclonedx
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -285,15 +286,13 @@ func vexAnalysisFor(f VEXFinding) *Analysis {
 		}
 	}
 
-	detail := strings.TrimSpace(f.Detail)
-	if len(stray) > 0 {
-		joined := strings.Join(stray, "; ")
-		if detail == "" {
-			detail = joined
-		} else {
-			detail = detail + " " + joined
-		}
+	parts := []string{strings.TrimSpace(f.Detail), strings.Join(stray, "; ")}
+	// The same goes for a justification outside the enum, such as an OpenVEX one. It can be
+	// all that a not_affected statement says.
+	if just := strings.TrimSpace(f.Justification); a.State == "not_affected" && just != "" && a.Justification == "" {
+		parts = append(parts, "Justification: "+just+".")
 	}
+	detail := strings.TrimSpace(strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), " "))
 	if detail == "" {
 		detail = vexDefaultDetail(a.State)
 	}
