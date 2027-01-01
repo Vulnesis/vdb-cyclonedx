@@ -95,7 +95,13 @@ type SBOMPackage struct {
 	Licenses          []string
 	Evidence          []SBOMEvidence
 	Signatures        []SBOMSignature
-	Properties        map[string]string
+	// SWID is the software identification tag, and SWIDOrigin who made it.
+	SWID       *SWID
+	SWIDOrigin string
+	// ExternalReferences are the addresses of the package: its source repository
+	// (vcs), its registry (distribution), its website.
+	ExternalReferences []ExternalReference
+	Properties         map[string]string
 }
 
 // SBOMDependency is one edge set in the CycloneDX dependency graph: the
@@ -313,6 +319,15 @@ func sbomPackageComponent(pkg SBOMPackage, canonicalSPDXID func(string) string) 
 	for _, lic := range pkg.Licenses {
 		if lc := licenseChoiceWith(lic, canonicalSPDXID); lc.License != nil || lc.Expression != "" {
 			comp.Licenses = append(comp.Licenses, lc)
+		}
+	}
+	if pkg.SWID != nil && pkg.SWID.TagID != "" && pkg.SWID.Name != "" {
+		comp.SWID = pkg.SWID
+		addProp(PropSBOMSWIDOrigin, pkg.SWIDOrigin)
+	}
+	for _, r := range pkg.ExternalReferences {
+		if r.Type != "" && r.URL != "" {
+			comp.ExternalReferences = append(comp.ExternalReferences, r)
 		}
 	}
 	appendSBOMEvidenceProps(&comp, pkg.Evidence)
@@ -577,6 +592,9 @@ func mergeComponent(dst *Component, src Component) {
 	}
 	if dst.Purl == "" {
 		dst.Purl = src.Purl
+	}
+	if dst.SWID == nil {
+		dst.SWID = src.SWID
 	}
 	if dst.ModelCard == nil {
 		dst.ModelCard = src.ModelCard
