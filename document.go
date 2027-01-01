@@ -147,6 +147,8 @@ type Component struct {
 	Scope       string `json:"scope,omitempty"`
 	Purl        string `json:"purl,omitempty"`
 	Cpe         string `json:"cpe,omitempty"`
+	// SWID is the component's ISO/IEC 19770-2 tag (CycloneDX 1.2+).
+	SWID *SWID `json:"swid,omitempty"`
 
 	Supplier     *OrganizationalEntity `json:"supplier,omitempty"`
 	Manufacturer *OrganizationalEntity `json:"manufacturer,omitempty"`

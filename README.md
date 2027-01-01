@@ -70,6 +70,11 @@ dependency graph via `SBOMInventory.Dependencies`, and takes an optional
 `license.id` instead of free text. The builder validates the output against the
 bundled CycloneDX schema before returning JSON.
 
+A package can carry an ISO/IEC 19770-2 tag (`SBOMPackage.SWID`) and its addresses
+(`SBOMPackage.ExternalReferences`, for example `vcs` and `distribution`). Use the
+vendor's own tag when there is one. `GeneratedSWID` makes one from the package URL
+for the rest, and the `vulnetix:swid/origin` property says which of the two it is.
+
 [`vulnetix cdx`](https://github.com/Vulnesis/cli) (alias `vulnetix sbom`) is the CLI front end for this: it discovers packages from
 manifests, installed package trees, container package databases, Dockerfiles,
 CI/CD pipeline files, shell scripts and the metadata compiled into Go, Rust and
