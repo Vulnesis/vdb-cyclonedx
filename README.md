@@ -75,6 +75,11 @@ A package can carry an ISO/IEC 19770-2 tag (`SBOMPackage.SWID`) and its addresse
 vendor's own tag when there is one. `GeneratedSWID` makes one from the package URL
 for the rest, and the `vulnetix:swid/origin` property says which of the two it is.
 
+`BuildHBOM` writes the hardware of a host in the same way: devices, their firmware
+and their drivers. `ParseHBOM` reads back what a firmware lookup needs, and refuses
+a document without the hardware profile. `ContentHash` tells whether two documents
+list the same things, whatever their serial number and time.
+
 [`vulnetix cdx`](https://github.com/Vulnesis/cli) (alias `vulnetix sbom`) is the CLI front end for this: it discovers packages from
 manifests, installed package trees, container package databases, Dockerfiles,
 CI/CD pipeline files, shell scripts and the metadata compiled into Go, Rust and
